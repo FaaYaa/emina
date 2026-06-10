@@ -1,0 +1,114 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String   @id @default(cuid())
+  name          String?
+  username      String?  @unique
+  email         String?  @unique
+  image         String?
+  profilePrivate Boolean @default(false)
+  listsPrivate   Boolean @default(false)
+  statsPrivate   Boolean @default(false)
+  createdAt     DateTime @default(now())
+
+  following     Follow[] @relation("Following")
+  followers     Follow[] @relation("Followers")
+
+  sentFriendRequests     FriendRequest[] @relation("SentFriendRequests")
+  receivedFriendRequests FriendRequest[] @relation("ReceivedFriendRequests")
+
+  listItems     ListItem[]
+  sentRecs      Recommendation[] @relation("SentRecommendations")
+  receivedRecs  Recommendation[] @relation("ReceivedRecommendations")
+  eminaReviews  EminaReview[]
+  watchedEpisodes WatchedEpisode[]
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower    User @relation("Following", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User @relation("Followers", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
+
+model FriendRequest {
+  id         String   @id @default(cuid())
+  fromUserId String
+  toUserId   String
+  status     String   @default("pending")
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  fromUser User @relation("SentFriendRequests", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser   User @relation("ReceivedFriendRequests", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId])
+}
+
+model ListItem {
+  id          String   @id @default(cuid())
+  userId      String
+  animeId     Int
+  animeTitle  String
+  animeImage  String
+  category    String   @default("watching")
+  createdAt   DateTime @default(now())
+
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, animeId, category])
+}
+
+model Recommendation {
+  id              String   @id @default(cuid())
+  fromUserId      String
+  toUserId        String
+  animeId         Int
+  animeTitle      String
+  animeImage      String
+  createdAt       DateTime @default(now())
+
+  fromUser        User @relation("SentRecommendations", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser          User @relation("ReceivedRecommendations", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId, animeId])
+}
+
+model EminaReview {
+  id        String   @id @default(cuid())
+  userId    String
+  animeId   Int
+  rating    Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, animeId])
+}
+
+model WatchedEpisode {
+  id        String   @id @default(cuid())
+  userId    String
+  animeId   Int
+  season    Int
+  episode   Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, animeId, season, episode])
+}
